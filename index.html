@@ -89,10 +89,14 @@ body {
   display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px;
   background: var(--surface-2); border: 1px solid var(--border-strong);
   border-radius: 3px; cursor: pointer; transition: all 0.12s; user-select: none;
+  -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  min-height: 44px; box-sizing: border-box;
 }
+.option:active { transform: scale(.99); }
+.option:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+button, .mode-card, .btn { touch-action: manipulation; }
 .option:hover { border-color: var(--gold); }
 .option.selected { border-color: var(--gold); background: var(--gold-tint); }
-.option input { display: none; }
 .option-mark {
   flex-shrink: 0; width: 20px; height: 20px; border: 1px solid var(--border-strong);
   border-radius: 2px; position: relative; margin-top: 1px; transition: all 0.12s;
@@ -397,17 +401,27 @@ body {
 
     const list = $('options-list'); list.innerHTML = '';
     q.options.forEach((text, i) => {
-      const label = document.createElement('label');
-      label.className = 'option' + (a.selected.indexOf(i) !== -1 ? ' selected' : '');
-      label.innerHTML = '<input type="checkbox" data-idx="' + i + '"' + (a.selected.indexOf(i) !== -1 ? ' checked' : '') + '><span class="option-mark"></span><span class="option-text"></span>';
-      label.querySelector('.option-text').textContent = text;
-      label.querySelector('input').addEventListener('change', function(e) {
-        const idx = parseInt(e.target.dataset.idx, 10);
-        if (e.target.checked) { if (a.selected.indexOf(idx) === -1) a.selected.push(idx); }
-        else { a.selected = a.selected.filter(x => x !== idx); }
-        label.classList.toggle('selected', e.target.checked);
+      const isSel = a.selected.indexOf(i) !== -1;
+      const opt = document.createElement('div');
+      opt.className = 'option' + (isSel ? ' selected' : '');
+      opt.setAttribute('role', 'checkbox');
+      opt.setAttribute('tabindex', '0');
+      opt.setAttribute('aria-checked', isSel ? 'true' : 'false');
+      const mark = document.createElement('span'); mark.className = 'option-mark';
+      const span = document.createElement('span'); span.className = 'option-text'; span.textContent = text;
+      opt.appendChild(mark); opt.appendChild(span);
+      const toggle = function () {
+        const idx = a.selected.indexOf(i);
+        if (idx === -1) a.selected.push(i); else a.selected.splice(idx, 1);
+        const on = a.selected.indexOf(i) !== -1;
+        opt.classList.toggle('selected', on);
+        opt.setAttribute('aria-checked', on ? 'true' : 'false');
+      };
+      opt.addEventListener('click', toggle);
+      opt.addEventListener('keydown', function (e) {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); }
       });
-      list.appendChild(label);
+      list.appendChild(opt);
     });
 
     const isLast = state.current === state.questions.length - 1;
